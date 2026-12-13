@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>值日安排 - 海豹®无限公司</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+        }
+
+        :root {
+            --primary-blue: #0066cc;
+            --secondary-blue: #0088ff;
+            --light-blue: #e6f2ff;
+            --dark-blue: #004d99;
+            --accent-yellow: #ffd700;
+            --text-dark: #333333;
+            --text-light: #666666;
+            --border-color: #e0e0e0;
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            color: var(--text-dark);
+            line-height: 1.6;
+            background-color: #f5f8fc;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .duty-container {
+            width: 100%;
+            max-width: 860px;
+            margin: 0 auto;
+        }
+
+        .duty-card {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 40, 80, 0.15), 0 6px 18px rgba(0, 0, 0, 0.06);
+            padding: 50px 40px;
+            text-align: center;
+        }
+
+        .duty-title {
+            font-size: 36px;
+            color: var(--primary-blue);
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .duty-title i {
+            margin-right: 10px;
+        }
+
+        .duty-subtitle {
+            font-size: 16px;
+            color: var(--text-light);
+            margin-bottom: 45px;
+        }
+
+        .duty-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .duty-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 36px 20px;
+            background: #f8fbff;
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            text-decoration: none;
+            color: var(--text-dark);
+            transition: var(--transition);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 渐变背景层，默认隐藏，悬停时显示，位于文字下方 */
+        .duty-option::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 0;
+        }
+
+        /* 文字和图标放在背景层上方 */
+        .duty-option > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .duty-option:hover {
+            border-color: var(--primary-blue);
+            transform: translateY(-6px);
+            box-shadow: 0 12px 30px rgba(0, 102, 204, 0.2);
+        }
+
+        /* 悬停时显示渐变背景 */
+        .duty-option:hover::before {
+            opacity: 1;
+        }
+
+        /* 悬停时所有文字和图标变白 */
+        .duty-option:hover .duty-icon,
+        .duty-option:hover .duty-label,
+        .duty-option:hover .duty-desc {
+            color: #ffffff;
+        }
+
+        .duty-option:hover .duty-icon {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .duty-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: var(--light-blue);
+            color: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            margin-bottom: 18px;
+            transition: var(--transition);
+        }
+
+        .duty-label {
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+            transition: var(--transition);
+        }
+
+        .duty-desc {
+            font-size: 13px;
+            color: var(--text-light);
+            transition: var(--transition);
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .duty-card {
+                padding: 36px 22px;
+            }
+            .duty-title {
+                font-size: 26px;
+            }
+            .duty-options {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+            .duty-option {
+                padding: 26px 18px;
+                flex-direction: row;
+                justify-content: flex-start;
+                gap: 18px;
+                text-align: left;
+            }
+            .duty-icon {
+                margin-bottom: 0;
+                flex-shrink: 0;
+                width: 60px;
+                height: 60px;
+                font-size: 24px;
+            }
+            .duty-option-text {
+                display: flex;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="duty-container">
+        <div class="duty-card">
+            <h1 class="duty-title"><i class="fas fa-clipboard-list"></i> 值日安排</h1>
+            <p class="duty-subtitle">请选择要查看的值日表</p>
+
+            <div class="duty-options">
+                <!-- 选项1：17班值日 -->
+                <a href="classchore.html" class="duty-option">
+                    <div class="duty-icon"><i class="fas fa-broom"></i></div>
+                    <div class="duty-option-text">
+                        <div class="duty-label">17班值日</div>
+                        <div class="duty-desc">2025级17班日常值日表</div>
+                    </div>
+                </a>
+
+                <!-- 选项2：17班午餐班 -->
+                <a href="lunchchore.html" class="duty-option">
+                    <div class="duty-icon"><i class="fas fa-utensils"></i></div>
+                    <div class="duty-option-text">
+                        <div class="duty-label">17班午餐班</div>
+                        <div class="duty-desc">2025级17班午餐值日表</div>
+                    </div>
+                </a>
+
+                <!-- 选项3：6班值日 -->
+                <a href="choreforsix.html" class="duty-option">
+                    <div class="duty-icon"><i class="fas fa-broom"></i></div>
+                    <div class="duty-option-text">
+                        <div class="duty-label">6班值日</div>
+                        <div class="duty-desc">2025级6班日常值日表</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

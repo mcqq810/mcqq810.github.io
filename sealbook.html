@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百豹图 - 海豹®无限公司</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Microsoft YaHei', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif; }
+        :root {
+            --primary-blue: #0066cc; --secondary-blue: #0088ff; --light-blue: #e6f2ff; --dark-blue: #004d99;
+            --accent-yellow: #ffd700; --text-dark: #333; --text-light: #666; --border-color: #e0e0e0;
+            --transition: all 0.3s ease;
+        }
+        body { color: var(--text-dark); line-height: 1.6; background: #fff; overflow-x: hidden; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        .header { position: fixed; top: 0; left: 0; width: 100%; background: rgba(255,255,255,.95); box-shadow: 0 2px 10px rgba(0,0,0,.05); z-index: 1000; padding: 15px 0; transition: var(--transition); }
+        .header.scrolled { padding: 10px 0; box-shadow: 0 4px 12px rgba(0,0,0,.08); background: rgba(255,255,255,.98); }
+        .header-content { display: flex; justify-content: space-between; align-items: center; }
+        .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+        .logo-icon { width: 48px; height: 48px; background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue)); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; font-weight: bold; }
+        .logo-text { font-size: 24px; font-weight: 700; color: var(--primary-blue); }
+        .logo-text span { color: var(--text-light); font-weight: 400; }
+        .nav { display: flex; align-items: center; }
+        .nav-list { display: flex; list-style: none; gap: 20px; }
+        .nav-link { color: var(--text-dark); text-decoration: none; font-size: 16px; font-weight: 500; padding: 8px 15px; border-radius: 20px; transition: var(--transition); }
+        .nav-link.active { color: #fff; background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue)); box-shadow: 0 4px 10px rgba(0,102,204,.2); }
+        .mobile-menu-btn { display: none; background: none; border: none; font-size: 24px; color: var(--primary-blue); cursor: pointer; }
+
+        .hero { padding: 140px 0 50px; background: linear-gradient(135deg, var(--light-blue) 0%, #d4e4f5 100%); text-align: center; }
+        .hero h1 { font-size: 46px; color: var(--primary-blue); margin-bottom: 16px; }
+        .hero p { font-size: 18px; color: var(--text-light); max-width: 640px; margin: 0 auto; }
+
+        .book-section { padding: 50px 0 80px; background: #f5f8fc; }
+        .book-wrap { max-width: 1060px; margin: 0 auto; }
+
+        /* ===== 书本：左右两栏 ===== */
+        .book {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            width: 100%;
+            aspect-ratio: 2 / 1.15;
+            position: relative;
+            background: #fdfaf4;
+            border-radius: 10px;
+            box-shadow: 0 20px 50px rgba(0,40,80,.18), 0 6px 18px rgba(0,0,0,.08);
+            margin-bottom: 24px;
+        }
+        /* 书脊阴影 */
+        .book::before {
+            content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+            width: 22px; height: 100%;
+            background: linear-gradient(90deg, rgba(0,0,0,.05), rgba(0,0,0,.14) 45%, rgba(0,0,0,.05));
+            z-index: 30; pointer-events: none;
+        }
+
+        /* 左栏：静态显示当前左页 */
+        .left-panel {
+            position: relative;
+            background: #fdfaf4;
+            border-radius: 10px 0 0 10px;
+            overflow: hidden;
+            box-shadow: inset -14px 0 18px -14px rgba(0,0,0,.25);
+        }
+
+        /* 右栏：翻页纸叠放区 */
+        .right-panel {
+            position: relative;
+            perspective: 2600px;
+            -webkit-perspective: 2600px;
+            border-radius: 0 10px 10px 0;
+        }
+
+        /* 每张纸：只占右栏，绕左边缘翻 */
+        .sheet {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+            transition: transform .9s cubic-bezier(.25,.8,.25,1);
+            border-radius: 0 10px 10px 0;
+        }
+        .sheet .face {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            background: #fdfaf4;
+            overflow: hidden;
+            border-radius: 0 10px 10px 0;
+            box-shadow: inset 14px 0 18px -14px rgba(0,0,0,.25);
+        }
+        .sheet .face.back {
+            transform: rotateY(180deg);
+            border-radius: 10px 0 0 10px;
+            box-shadow: inset -14px 0 18px -14px rgba(0,0,0,.25);
+        }
+
+        /* 页面内容 */
+        .page-inner { position: relative; width: 100%; height: 100%; padding: 30px 26px; display: flex; flex-direction: column; }
+        .page-inner::before {
+            content: ''; position: absolute; inset: 0;
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(0,102,204,.04) 31px, rgba(0,102,204,.04) 32px);
+            pointer-events: none;
+        }
+        .page-inner > * { position: relative; z-index: 1; }
+        .seal-image-box {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            background: #fff; border: 1px solid var(--border-color); border-radius: 8px;
+            padding: 12px; margin: 10px 0; min-height: 0; overflow: hidden;
+        }
+        .seal-image-box img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; display: block; }
+        .img-placeholder { color: #9bb7d4; text-align: center; font-size: 14px; line-height: 1.7; padding: 20px; }
+        .img-placeholder i { display: block; font-size: 46px; margin-bottom: 10px; color: #b9cfe4; }
+        .page-num { position: absolute; bottom: 14px; font-size: 12px; color: #a9bccd; letter-spacing: 1px; }
+        .page-num.left-num { left: 26px; }
+        .page-num.right-num { right: 26px; }
+
+        /* 翻页按钮 */
+        .book-controls { display: flex; justify-content: center; align-items: center; gap: 22px; }
+        .book-btn {
+            width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border-color);
+            background: #fff; color: var(--primary-blue); font-size: 18px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; transition: var(--transition);
+            box-shadow: 0 2px 8px rgba(0,0,0,.06);
+        }
+        .book-btn:hover:not(:disabled) { background: var(--primary-blue); color: #fff; border-color: var(--primary-blue); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,102,204,.3); }
+        .book-btn:disabled { opacity: .35; cursor: not-allowed; }
+        .page-indicator { font-size: 14px; color: var(--text-light); min-width: 70px; text-align: center; letter-spacing: 1px; }
+
+        .footer { background: #00264d; color: #fff; padding: 70px 0 30px; }
+        .footer-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 40px; margin-bottom: 50px; }
+        .footer-column h3 { font-size: 20px; margin-bottom: 25px; position: relative; padding-bottom: 10px; }
+        .footer-column h3::after { content: ''; position: absolute; bottom: 0; left: 0; width: 40px; height: 2px; background: var(--accent-yellow); }
+        .footer-links { list-style: none; }
+        .footer-links li { margin-bottom: 12px; }
+        .footer-links a { color: #ccc; text-decoration: none; transition: var(--transition); }
+        .footer-links a:hover { color: #fff; padding-left: 5px; }
+        .copyright { text-align: center; padding-top: 30px; border-top: 1px solid rgba(255,255,255,.1); color: #999; font-size: 14px; }
+
+        /* 小屏：单页翻页（左右栏叠成上下，或者只显示右栏翻页） */
+        @media (max-width: 900px) {
+            .book {
+                grid-template-columns: 1fr;
+                aspect-ratio: 1 / 1.15;
+            }
+            .book::before { display: none; }
+            .left-panel { display: none; } /* 小屏隐藏静态左栏，翻页纸背面即左页 */
+            .right-panel { border-radius: 10px; perspective: 1800px; }
+            .sheet { transform-origin: center center; border-radius: 10px; }
+            .sheet .face { border-radius: 10px; box-shadow: none; }
+            .sheet .face.back { border-radius: 10px; }
+            .page-inner { padding: 22px 18px; }
+            .page-num.left-num { left: 18px; }
+            .page-num.right-num { right: 18px; }
+        }
+        @media (max-width: 992px) {
+            .hero h1 { font-size: 36px; }
+            .nav-list { gap: 15px; }
+            .nav-link { padding: 8px 12px; font-size: 14px; }
+        }
+        @media (max-width: 768px) {
+            .nav { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: #fff; box-shadow: 0 5px 15px rgba(0,0,0,.1); padding: 20px; border-radius: 0 0 10px 10px; }
+            .nav.active { display: block; }
+            .nav-list { flex-direction: column; gap: 15px; }
+            .mobile-menu-btn { display: block; }
+            .hero { padding: 120px 0 40px; }
+            .hero h1 { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <a href="index.html" class="logo">
+                <div class="logo-icon">SEAL</div>
+                <div class="logo-text">海豹®<span>无限公司</span></div>
+            </a>
+            <button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fas fa-bars"></i></button>
+            <nav class="nav" id="mainNav">
+                <ul class="nav-list">
+                    <li><a href="index.html" class="nav-link">公司主页</a></li>
+                    <li><a href="seal-creation.html" class="nav-link">海豹创作</a></li>
+                    <li><a href="introduce.html" class="nav-link">团队介绍</a></li>
+                    <li><a href="sealbook.html" class="nav-link active">百豹图</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <h1><i class="fas fa-book-open"></i> 百豹图</h1>
+            <p>官方海豹汇总</p>
+        </div>
+    </section>
+
+    <section class="book-section">
+        <div class="container">
+            <div class="book-wrap">
+                <div class="book">
+                    <!-- 左栏：静态显示当前左页 -->
+                    <div class="left-panel" id="leftPanel"></div>
+                    <!-- 右栏：翻页纸 -->
+                    <div class="right-panel" id="rightPanel"></div>
+                </div>
+                <div class="book-controls">
+                    <button class="book-btn" id="prevBtn" aria-label="上一页"><i class="fas fa-chevron-left"></i></button>
+                    <span class="page-indicator" id="pageIndicator">1 / 2</span>
+                    <button class="book-btn" id="nextBtn" aria-label="下一页"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-column">
+                    <h3>海豹®无限公司</h3>
+                    <p style="color:#cccccc; line-height:1.8;">致力于将世界万物海豹化，为生活增添更多圆润与美好。</p>
+                </div>
+                <div class="footer-column">
+                    <h3>快速链接</h3>
+                    <ul class="footer-links">
+                        <li><a href="index.html">公司主页</a></li>
+                        <li><a href="seal-creation.html">海豹创作</a></li>
+                        <li><a href="introduce.html">团队介绍</a></li>
+                        <li><a href="sealbook.html">百豹图</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>画豹法则</h3>
+                    <ul class="footer-links">
+                        <li><a href="#rules">海豹必须为主体</a></li>
+                        <li><a href="#rules">眼睛必须为圆形</a></li>
+                        <li><a href="#rules">四肢可以变形</a></li>
+                        <li><a href="#rules">掌部最少有2条线</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>联系信息</h3>
+                    <ul class="footer-links">
+                        <li><a href="#rules">CEO抖音:sealll223266</a></li>
+                        <li><a href="#rules">COO抖音:BEIJINGDJI</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>© 2024 海豹®无限公司 - 让世界万物海豹化 | 遵循画豹法则，共创海豹世界</p>
+                <p style="margin-top:10px;">本公司最终解释权归老板所有，海豹®保留随时躺平的权利。</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const pages = [
+            { img: "https://pic1.imgdb.cn/i/035DqdZdc29rJqe8e8KKts.jpg", alt: "海豹图1" },
+            { img: "https://pic1.imgdb.cn/i/035Dqdb07uICLOSKz56y1N.jpg", alt: "海豹图2" },
+            { img: "https://pic1.imgdb.cn/i/035DqdZSbBX39rbOWockYA.jpg", alt: "海豹图3" },
+            { img: "https://pic1.imgdb.cn/i/035DqdfnLWPDmODIsthXi3.jpg", alt: "海豹图4" },
+            { img: "https://pic1.imgdb.cn/i/035DqdifjhiLgQFQhy5pjF.jpg", alt: "海豹图5" },
+            { img: "https://pic1.imgdb.cn/i/035DqdjVtAZ5XGHhqan1pv.jpg", alt: "海豹图6" },
+            { img: "https://pic1.imgdb.cn/i/035DqdkcbomXAuvOCuMvSk.jpg", alt: "海豹图7" },
+            { img: "https://pic1.imgdb.cn/i/035DqdlkhCuGJXIidpad7b.jpg", alt: "海豹图8" },
+            { img: "https://pic1.imgdb.cn/i/035DqdjU2JryncUseDIhOb.jpg", alt: "海豹图9" },
+            { img: "https://pic1.imgdb.cn/i/035Dqdiq47jGvyyDIg3nmJ.jpg", alt: "海豹图10" }
+        ];
+
+        const leftPanel = document.getElementById('leftPanel');
+        const rightPanel = document.getElementById('rightPanel');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageIndicator = document.getElementById('pageIndicator');
+
+        // 补齐成奇数页（第0页固定左页，之后每张纸占2页：右页正面+左页背面）
+        const pagesArr = [...pages];
+        if (pagesArr.length % 2 === 0) pagesArr.push({ img: '', alt: '空白页', isBlank: true });
+
+        const totalPadded = pagesArr.length;
+        const sheetCount = (totalPadded - 1) / 2;
+        let currentSheet = 0;
+
+        function buildPageContent(pageData, pageIndex, side) {
+            const isBlank = !pageData || pageData.isBlank || !pageData.img;
+            const imgHtml = isBlank ? '' :
+                `<img src="${pageData.img}" alt="${pageData.alt || '海豹图'}"
+                      onerror="this.style.display='none'; this.parentNode.querySelector('.img-placeholder').style.display='block';">`;
+            const placeholderHtml = `
+                <div class="img-placeholder" style="display:${isBlank ? 'block' : 'none'};">
+                    <i class="fas fa-image"></i>空白页
+                </div>`;
+            return `
+                <div class="page-inner">
+                    <div class="seal-image-box">${imgHtml}${placeholderHtml}</div>
+                    <span class="page-num ${side}-num">— ${pageIndex + 1} —</span>
+                </div>`;
+        }
+
+        function renderBook() {
+            // 左栏：渲染当前左页（由 updateLeftPanel 动态更新）
+            // 右栏：生成所有 sheet
+            rightPanel.innerHTML = '';
+
+            for (let i = 0; i < sheetCount; i++) {
+                const frontData = pagesArr[2 * i + 1] || { isBlank: true };
+                const backData  = pagesArr[2 * i + 2] || { isBlank: true };
+
+                const sheet = document.createElement('div');
+                sheet.className = 'sheet';
+                sheet.dataset.index = i;
+
+                const front = document.createElement('div');
+                front.className = 'face front';
+                front.innerHTML = buildPageContent(frontData, 2 * i + 1, 'right');
+
+                const back = document.createElement('div');
+                back.className = 'face back';
+                back.innerHTML = buildPageContent(backData, 2 * i + 2, 'left');
+
+                sheet.appendChild(front);
+                sheet.appendChild(back);
+                rightPanel.appendChild(sheet);
+            }
+            updateState();
+        }
+
+        // 更新左栏静态页：显示当前左页内容
+        function updateLeftPanel() {
+            // 当前左页 = pagesArr[2 * currentSheet]
+            const leftData = pagesArr[2 * currentSheet] || { isBlank: true };
+            const pageIndex = 2 * currentSheet;
+            leftPanel.innerHTML = buildPageContent(leftData, pageIndex, 'left');
+        }
+
+        function updateState() {
+            const sheets = rightPanel.querySelectorAll('.sheet');
+            sheets.forEach(sheet => {
+                const idx = parseInt(sheet.dataset.index, 10);
+                if (idx < currentSheet) {
+                    // 已翻过去：翻到左边
+                    sheet.style.transform = 'rotateY(-180deg)';
+                    sheet.style.zIndex = idx + 1;
+                } else {
+                    // 未翻：在右边
+                    sheet.style.transform = 'rotateY(0deg)';
+                    sheet.style.zIndex = sheetCount - idx + 10;
+                }
+            });
+
+            // 更新左栏静态页
+            updateLeftPanel();
+
+            prevBtn.disabled = currentSheet <= 0;
+            nextBtn.disabled = currentSheet >= sheetCount;
+
+            const leftNum = 2 * currentSheet + 1;
+            const rightNum = 2 * currentSheet + 2;
+            pageIndicator.textContent = `${leftNum} / ${rightNum}`;
+        }
+
+        function flipNext() {
+            if (currentSheet >= sheetCount) return;
+            currentSheet++;
+            updateState();
+        }
+        function flipPrev() {
+            if (currentSheet <= 0) return;
+            currentSheet--;
+            updateState();
+        }
+
+        prevBtn.addEventListener('click', flipPrev);
+        nextBtn.addEventListener('click', flipNext);
+
+        const header = document.querySelector('.header');
+        window.addEventListener('scroll', () => {
+            header.classList.toggle('scrolled', window.scrollY > 50);
+        });
+        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+            document.getElementById('mainNav').classList.toggle('active');
+        });
+
+        renderBook();
+    </script>
+</body>
+</html>

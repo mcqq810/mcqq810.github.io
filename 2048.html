@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2048 - 海豹®无限公司</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+        }
+
+        :root {
+            --bg: #faf8ef;
+            --text-dark: #776e65;
+            --text-light: #8f7a66;
+            --grid-bg: #bbada0;
+            --cell-bg: #cdc1b4;
+            --btn-bg: #8f7a66;
+            --btn-hover: #9f8b77;
+            --accent: #f65e3b;
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            color: var(--text-dark);
+            line-height: 1.6;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .game-title {
+            font-size: 48px;
+            font-weight: 800;
+            color: var(--text-dark);
+            line-height: 1;
+            letter-spacing: -1px;
+        }
+
+        .score-boxes {
+            display: flex;
+            gap: 10px;
+        }
+
+        .score-box {
+            background: var(--grid-bg);
+            color: #fff;
+            padding: 8px 18px;
+            border-radius: 8px;
+            text-align: center;
+            min-width: 90px;
+        }
+
+        .score-box .label {
+            font-size: 12px;
+            color: #eee4da;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .score-box .value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .game-intro {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .game-intro p {
+            font-size: 14px;
+            color: var(--text-light);
+            max-width: 280px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: var(--btn-bg);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            background: var(--btn-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(143, 122, 102, 0.3);
+        }
+
+        .btn-outline {
+            background: #fff;
+            color: var(--text-dark);
+            border: 2px solid var(--btn-bg);
+        }
+
+        .btn-outline:hover {
+            background: #f5f0eb;
+            color: var(--text-dark);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+            border-radius: 6px;
+        }
+
+        .btn-accent {
+            background: var(--accent);
+        }
+
+        .btn-accent:hover {
+            background: #e04e2c;
+            box-shadow: 0 6px 16px rgba(246, 94, 59, 0.3);
+        }
+
+        .board-wrapper {
+            position: relative;
+            background: var(--grid-bg);
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 10px 30px rgba(119, 110, 101, 0.2);
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 12px;
+            aspect-ratio: 1 / 1;
+            position: relative;
+        }
+
+        .cell {
+            background: var(--cell-bg);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 34px;
+            font-weight: 800;
+            color: #776e65;
+            transition: background 0.15s ease, color 0.15s ease;
+            user-select: none;
+        }
+
+        /* 标准2048配色 */
+        .cell[data-value="2"] { background: #eee4da; }
+        .cell[data-value="4"] { background: #ede0c8; }
+        .cell[data-value="8"] { background: #f2b179; color: #f9f6f2; }
+        .cell[data-value="16"] { background: #f59563; color: #f9f6f2; }
+        .cell[data-value="32"] { background: #f67c5f; color: #f9f6f2; }
+        .cell[data-value="64"] { background: #f65e3b; color: #f9f6f2; }
+        .cell[data-value="128"] { background: #edcf72; color: #f9f6f2; font-size: 30px; }
+        .cell[data-value="256"] { background: #edcc61; color: #f9f6f2; font-size: 30px; }
+        .cell[data-value="512"] { background: #edc850; color: #f9f6f2; font-size: 30px; }
+        .cell[data-value="1024"] { background: #edc53f; color: #f9f6f2; font-size: 26px; }
+        .cell[data-value="2048"] { background: #edc22e; color: #f9f6f2; font-size: 26px; }
+        .cell[data-value="4096"] { background: #3c3a32; color: #f9f6f2; font-size: 22px; }
+        .cell[data-value="8192"] { background: #2e2a24; color: #f9f6f2; font-size: 22px; }
+
+        .cell.new {
+            animation: pop-in 0.18s ease;
+        }
+
+        .cell.merged {
+            animation: pop-merge 0.18s ease;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes pop-merge {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(238, 228, 218, 0.85);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            gap: 16px;
+            text-align: center;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h2 {
+            font-size: 32px;
+            color: var(--text-dark);
+        }
+
+        .overlay p {
+            font-size: 16px;
+            color: var(--text-light);
+        }
+
+        .overlay .overlay-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* 签名弹窗 */
+        .sign-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .sign-modal.hidden {
+            display: none;
+        }
+
+        .sign-modal-box {
+            background: #fff;
+            border-radius: 16px;
+            padding: 32px 28px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            text-align: center;
+        }
+
+        .sign-modal-box h3 {
+            font-size: 22px;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+        }
+
+        .sign-modal-box p {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 20px;
+        }
+
+        .sign-modal-box .final-score {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 18px;
+        }
+
+        .sign-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: var(--transition);
+            margin-bottom: 18px;
+        }
+
+        .sign-input:focus {
+            border-color: var(--btn-bg);
+            box-shadow: 0 0 0 3px rgba(143, 122, 102, 0.15);
+        }
+
+        .sign-modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .sign-modal-actions .btn {
+            flex: 1;
+            justify-content: center;
+        }
+
+        /* 密码弹窗 */
+        .password-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+        }
+
+        .password-modal.hidden {
+            display: none;
+        }
+
+        .password-modal-box {
+            background: #fff;
+            border-radius: 16px;
+            padding: 32px 28px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            text-align: center;
+        }
+
+        .password-modal-box h3 {
+            font-size: 22px;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+        }
+
+        .password-modal-box p {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 20px;
+        }
+
+        .password-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: var(--transition);
+            margin-bottom: 18px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        .password-input:focus {
+            border-color: var(--btn-bg);
+            box-shadow: 0 0 0 3px rgba(143, 122, 102, 0.15);
+        }
+
+        .password-modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .password-modal-actions .btn {
+            flex: 1;
+            justify-content: center;
+        }
+
+        .password-error {
+            color: var(--accent);
+            font-size: 13px;
+            margin-bottom: 12px;
+            min-height: 18px;
+        }
+
+        /* 排行榜 */
+        .leaderboard {
+            margin-top: 24px;
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 6px 20px rgba(119, 110, 101, 0.08);
+        }
+
+        .leaderboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .leaderboard-header h3 {
+            font-size: 18px;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .leaderboard-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .leaderboard-header .btn-clear {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-size: 13px;
+            cursor: pointer;
+            transition: var(--transition);
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        .leaderboard-header .btn-clear:hover {
+            color: var(--accent);
+            background: #fdecea;
+        }
+
+        .leaderboard-list {
+            list-style: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .leaderboard-list li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 8px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+            transition: background 0.15s ease;
+        }
+
+        .leaderboard-list li:last-child {
+            border-bottom: none;
+        }
+
+        .leaderboard-list li.selected {
+            background: #fff3e0;
+        }
+
+        .rank-checkbox {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--btn-bg);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .rank-num {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #eee4da;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .rank-num.top1 { background: #ffd700; color: #7a5c00; }
+        .rank-num.top2 { background: #c0c0c0; color: #555; }
+        .rank-num.top3 { background: #cd7f32; color: #fff; }
+
+        .rank-sign {
+            flex: 1;
+            font-weight: 600;
+            color: var(--text-dark);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .rank-score {
+            font-weight: 700;
+            color: var(--text-dark);
+            flex-shrink: 0;
+        }
+
+        .rank-date {
+            font-size: 11px;
+            color: var(--text-light);
+            flex-shrink: 0;
+        }
+
+        .empty-rank {
+            text-align: center;
+            color: var(--text-light);
+            font-size: 14px;
+            padding: 20px 0;
+        }
+
+        .selection-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .selection-info {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+
+        .selection-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-danger {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .btn-danger:hover {
+            background: #e04e2c;
+            box-shadow: 0 6px 16px rgba(246, 94, 59, 0.3);
+        }
+
+        .btn-danger-outline {
+            background: #fff;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+        }
+
+        .btn-danger-outline:hover {
+            background: #fdecea;
+            color: var(--accent);
+        }
+
+        @media (max-width: 480px) {
+            .game-title { font-size: 36px; }
+            .cell { font-size: 26px; }
+            .cell[data-value="128"], .cell[data-value="256"], .cell[data-value="512"] { font-size: 22px; }
+            .cell[data-value="1024"], .cell[data-value="2048"] { font-size: 18px; }
+            .score-box .value { font-size: 18px; }
+            .board { gap: 8px; }
+            .board-wrapper { padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 标题和分数 -->
+        <div class="game-header">
+            <div class="game-title">2048</div>
+            <div class="score-boxes">
+                <div class="score-box">
+                    <div class="label">分数</div>
+                    <div class="value" id="score">0</div>
+                </div>
+                <div class="score-box">
+                    <div class="label">最高分</div>
+                    <div class="value" id="bestScore">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 说明和按钮 -->
+        <div class="game-intro">
+            <p><strong>玩法：</strong>方向键或滑动移动方块，相同数字合并。合成数字总和计入分数。</p>
+            <div class="btn-group">
+                <button class="btn btn-accent" id="saveRecordBtn"><i class="fas fa-save"></i> 存记录</button>
+                <button class="btn" id="newGameBtn"><i class="fas fa-redo"></i> 新游戏</button>
+            </div>
+        </div>
+
+        <!-- 棋盘 -->
+        <div class="board-wrapper">
+            <div class="board" id="board"></div>
+            <div class="overlay hidden" id="overlay">
+                <h2 id="overlayTitle">游戏结束</h2>
+                <p id="overlayMsg">本局得分：0</p>
+                <div class="overlay-buttons">
+                    <button class="btn" id="overlayRestartBtn"><i class="fas fa-redo"></i> 再来一局</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 排行榜 -->
+        <div class="leaderboard">
+            <div class="leaderboard-header">
+                <h3><i class="fas fa-trophy"></i> 排行榜</h3>
+                <div class="leaderboard-actions">
+                    <button class="btn-clear" id="clearRankBtn"><i class="fas fa-trash-alt"></i> 管理记录</button>
+                </div>
+            </div>
+            <ul class="leaderboard-list" id="rankList">
+                <li class="empty-rank">暂无记录，快来创造纪录吧！</li>
+            </ul>
+            <div class="selection-bar hidden" id="selectionBar">
+                <span class="selection-info" id="selectionInfo">已选择 0 条记录</span>
+                <div class="selection-actions">
+                    <button class="btn btn-sm btn-outline" id="cancelSelectionBtn">取消</button>
+                    <button class="btn btn-sm btn-danger" id="deleteSelectedBtn"><i class="fas fa-trash-alt"></i> 删除选中</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 签名弹窗（通用，保存记录时复用） -->
+    <div class="sign-modal hidden" id="signModal">
+        <div class="sign-modal-box">
+            <h3 id="signModalTitle"><i class="fas fa-star" style="color:#ffd700;"></i> 恭喜上榜！</h3>
+            <p id="signModalDesc">你的最高方块达到了 <strong id="modalMaxTile">512</strong>，可以记入排行榜</p>
+            <div class="final-score">本局得分：<span id="modalFinalScore">0</span></div>
+            <input type="text" class="sign-input" id="signInput" maxlength="12" placeholder="输入你的签名（最多12字）">
+            <div class="sign-modal-actions">
+                <button class="btn btn-outline" id="skipSignBtn">取消</button>
+                <button class="btn" id="saveSignBtn"><i class="fas fa-save"></i> 保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 密码弹窗（删除记录验证） -->
+    <div class="password-modal hidden" id="passwordModal">
+        <div class="password-modal-box">
+            <h3><i class="fas fa-lock"></i> 需要密码</h3>
+            <p id="passwordHint">请输入密码以删除选中的记录</p>
+            <input type="password" class="password-input" id="passwordInput" maxlength="20" placeholder="请输入密码">
+            <div class="password-error" id="passwordError"></div>
+            <div class="password-modal-actions">
+                <button class="btn btn-outline" id="cancelPasswordBtn">取消</button>
+                <button class="btn" id="confirmPasswordBtn"><i class="fas fa-check"></i> 确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ===== 常量 =====
+            const SIZE = 4;
+            const STORAGE_BEST = '2048_best_score';
+            const STORAGE_RANK = '2048_leaderboard';
+            const MIN_RANK_TILE = 512; // 最高方块 >= 512 即可上榜
+            const MAX_RANK_ENTRIES = 20;
+            const CLEAR_PASSWORD = '223266';
+
+            // ===== 状态 =====
+            let grid = [];
+            let score = 0;
+            let bestScore = 0;
+            let maxTile = 0;
+            let gameOver = false;
+            let won = false;
+            let keepPlaying = false;
+            let pendingRankData = null;   // 等待签名的数据
+            let signMode = null;          // 'gameover' 或 'manual'
+
+            // 选择模式状态
+            let selectionMode = false;
+            let selectedIndices = new Set();
+
+            // ===== DOM =====
+            const boardEl = document.getElementById('board');
+            const scoreEl = document.getElementById('score');
+            const bestScoreEl = document.getElementById('bestScore');
+            const overlayEl = document.getElementById('overlay');
+            const overlayTitleEl = document.getElementById('overlayTitle');
+            const overlayMsgEl = document.getElementById('overlayMsg');
+            const newGameBtn = document.getElementById('newGameBtn');
+            const overlayRestartBtn = document.getElementById('overlayRestartBtn');
+            const saveRecordBtn = document.getElementById('saveRecordBtn');
+            const rankListEl = document.getElementById('rankList');
+            const clearRankBtn = document.getElementById('clearRankBtn');
+            const selectionBarEl = document.getElementById('selectionBar');
+            const selectionInfoEl = document.getElementById('selectionInfo');
+            const cancelSelectionBtn = document.getElementById('cancelSelectionBtn');
+            const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+            const signModalEl = document.getElementById('signModal');
+            const signModalTitleEl = document.getElementById('signModalTitle');
+            const signModalDescEl = document.getElementById('signModalDesc');
+            const signInputEl = document.getElementById('signInput');
+            const modalMaxTileEl = document.getElementById('modalMaxTile');
+            const modalFinalScoreEl = document.getElementById('modalFinalScore');
+            const saveSignBtn = document.getElementById('saveSignBtn');
+            const skipSignBtn = document.getElementById('skipSignBtn');
+            const passwordModalEl = document.getElementById('passwordModal');
+            const passwordInputEl = document.getElementById('passwordInput');
+            const passwordErrorEl = document.getElementById('passwordError');
+            const passwordHintEl = document.getElementById('passwordHint');
+            const cancelPasswordBtn = document.getElementById('cancelPasswordBtn');
+            const confirmPasswordBtn = document.getElementById('confirmPasswordBtn');
+
+            // ===== 工具 =====
+            function loadBestScore() {
+                const v = parseInt(localStorage.getItem(STORAGE_BEST), 10);
+                bestScore = isNaN(v) ? 0 : v;
+            }
+            function saveBestScore() {
+                if (score > bestScore) {
+                    bestScore = score;
+                    localStorage.setItem(STORAGE_BEST, String(bestScore));
+                }
+                bestScoreEl.textContent = bestScore;
+            }
+            function loadLeaderboard() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_RANK);
+                    return raw ? JSON.parse(raw) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+            function saveLeaderboard(list) {
+                localStorage.setItem(STORAGE_RANK, JSON.stringify(list));
+            }
+
+            // ===== 初始化棋盘 =====
+            function initGrid() {
+                grid = [];
+                for (let r = 0; r < SIZE; r++) {
+                    grid.push(new Array(SIZE).fill(0));
+                }
+                score = 0;
+                maxTile = 0;
+                gameOver = false;
+                won = false;
+                keepPlaying = false;
+                pendingRankData = null;
+                signMode = null;
+                updateScore();
+                overlayEl.classList.add('hidden');
+                signModalEl.classList.add('hidden');
+            }
+
+            // ===== 渲染 =====
+            function render() {
+                boardEl.innerHTML = '';
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        const v = grid[r][c];
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        if (v > 0) {
+                            cell.dataset.value = v;
+                            cell.textContent = v;
+                        }
+                        boardEl.appendChild(cell);
+                    }
+                }
+            }
+
+            function renderWithAnimation(newTiles, mergedTiles) {
+                boardEl.innerHTML = '';
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        const v = grid[r][c];
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        if (v > 0) {
+                            cell.dataset.value = v;
+                            cell.textContent = v;
+                            if (newTiles && newTiles.some(p => p.r === r && p.c === c)) {
+                                cell.classList.add('new');
+                            }
+                            if (mergedTiles && mergedTiles.some(p => p.r === r && p.c === c)) {
+                                cell.classList.add('merged');
+                            }
+                        }
+                        boardEl.appendChild(cell);
+                    }
+                }
+            }
+
+            function updateScore() {
+                scoreEl.textContent = score;
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestScoreEl.textContent = bestScore;
+                } else {
+                    bestScoreEl.textContent = bestScore;
+                }
+            }
+
+            // ===== 添加随机块 =====
+            function getEmptyCells() {
+                const list = [];
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        if (grid[r][c] === 0) list.push({ r, c });
+                    }
+                }
+                return list;
+            }
+
+            function addRandomTile() {
+                const empty = getEmptyCells();
+                if (empty.length === 0) return null;
+                const { r, c } = empty[Math.floor(Math.random() * empty.length)];
+                const val = Math.random() < 0.9 ? 2 : 4;
+                grid[r][c] = val;
+                if (val > maxTile) maxTile = val;
+                return { r, c, val };
+            }
+
+            // ===== 移动逻辑 =====
+            function move(dir) {
+                const newTiles = [];
+                const mergedTiles = [];
+                let gained = 0;
+                let moved = false;
+
+                const vectors = {
+                    0: { dr: -1, dc: 0 },
+                    1: { dr: 0, dc: 1 },
+                    2: { dr: 1, dc: 0 },
+                    3: { dr: 0, dc: -1 }
+                };
+                const v = vectors[dir];
+
+                const positions = [];
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        positions.push({ r, c });
+                    }
+                }
+                positions.sort((a, b) => {
+                    if (dir === 0) return a.r - b.r;
+                    if (dir === 2) return b.r - a.r;
+                    if (dir === 3) return a.c - b.c;
+                    if (dir === 1) return b.c - a.c;
+                    return 0;
+                });
+
+                const mergedFlag = [];
+                for (let r = 0; r < SIZE; r++) mergedFlag.push(new Array(SIZE).fill(false));
+
+                positions.forEach(({ r, c }) => {
+                    const val = grid[r][c];
+                    if (val === 0) return;
+
+                    let nr = r, nc = c;
+                    while (true) {
+                        const tr = nr + v.dr;
+                        const tc = nc + v.dc;
+                        if (tr < 0 || tr >= SIZE || tc < 0 || tc >= SIZE) break;
+                        if (grid[tr][tc] === 0) {
+                            nr = tr; nc = tc;
+                        } else if (grid[tr][tc] === val && !mergedFlag[tr][tc]) {
+                            grid[tr][tc] = val * 2;
+                            grid[r][c] = 0;
+                            gained += val * 2;
+                            if (val * 2 > maxTile) maxTile = val * 2;
+                            mergedFlag[tr][tc] = true;
+                            mergedTiles.push({ r: tr, c: tc });
+                            moved = true;
+                            return;
+                        } else {
+                            break;
+                        }
+                    }
+
+                    if (nr !== r || nc !== c) {
+                        grid[nr][nc] = val;
+                        grid[r][c] = 0;
+                        moved = true;
+                    }
+                });
+
+                if (moved) {
+                    score += gained;
+                    updateScore();
+                    const nt = addRandomTile();
+                    if (nt) newTiles.push(nt);
+                }
+
+                return { moved, newTiles, mergedTiles, gained };
+            }
+
+            // ===== 检查游戏结束 =====
+            function canMove() {
+                if (getEmptyCells().length > 0) return true;
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        const v = grid[r][c];
+                        if (v === 0) return true;
+                        if (r + 1 < SIZE && grid[r + 1][c] === v) return true;
+                        if (c + 1 < SIZE && grid[r][c + 1] === v) return true;
+                    }
+                }
+                return false;
+            }
+
+            function checkGameOver() {
+                if (canMove()) return false;
+                gameOver = true;
+                overlayTitleEl.textContent = '游戏结束';
+                overlayMsgEl.textContent = `本局得分：${score}  |  最高方块：${maxTile}`;
+                overlayEl.classList.remove('hidden');
+                if (maxTile >= MIN_RANK_TILE) {
+                    showSignModal('gameover');
+                }
+                return true;
+            }
+
+            function checkWin() {
+                if (won || keepPlaying) return;
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        if (grid[r][c] >= 2048) {
+                            won = true;
+                            overlayTitleEl.textContent = '🎉 达成 2048！';
+                            overlayMsgEl.textContent = `本局得分：${score}  |  最高方块：${maxTile}`;
+                            overlayEl.classList.remove('hidden');
+                            overlayRestartBtn.innerHTML = '<i class="fas fa-play"></i> 继续游戏';
+                            overlayRestartBtn.onclick = function() {
+                                keepPlaying = true;
+                                overlayEl.classList.add('hidden');
+                                overlayRestartBtn.innerHTML = '<i class="fas fa-redo"></i> 再来一局';
+                                overlayRestartBtn.onclick = restartGame;
+                            };
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // ===== 签名弹窗 =====
+            // mode: 'gameover' 游戏结束自动弹出；'manual' 手动点击存记录
+            function showSignModal(mode) {
+                if (pendingRankData) return;
+                pendingRankData = { score, maxTile };
+                signMode = mode;
+                if (mode === 'manual') {
+                    signModalTitleEl.innerHTML = '<i class="fas fa-save" style="color:#8f7a66;"></i> 保存记录';
+                    signModalDescEl.innerHTML = `本局最高方块 <strong>${maxTile}</strong>，得分 <strong>${score}</strong>`;
+                } else {
+                    signModalTitleEl.innerHTML = '<i class="fas fa-star" style="color:#ffd700;"></i> 恭喜上榜！';
+                    signModalDescEl.innerHTML = `你的最高方块达到了 <strong id="modalMaxTile">${maxTile}</strong>，可以记入排行榜`;
+                }
+                modalMaxTileEl.textContent = maxTile;
+                modalFinalScoreEl.textContent = score;
+                signInputEl.value = '';
+                signModalEl.classList.remove('hidden');
+                signInputEl.focus();
+            }
+
+            function hideSignModal() {
+                signModalEl.classList.add('hidden');
+            }
+
+            function saveRank(sign) {
+                const data = pendingRankData;
+                if (!data) return;
+                const list = loadLeaderboard();
+                list.push({
+                    sign: sign || '匿名海豹',
+                    score: data.score,
+                    maxTile: data.maxTile,
+                    date: new Date().toLocaleDateString('zh-CN')
+                });
+                // 按分数降序排列，保留前 MAX_RANK_ENTRIES 条（大的挤掉小的）
+                list.sort((a, b) => b.score - a.score);
+                if (list.length > MAX_RANK_ENTRIES) list.length = MAX_RANK_ENTRIES;
+                saveLeaderboard(list);
+                renderLeaderboard();
+                pendingRankData = null;
+                hideSignModal();
+                // 如果是手动保存，保存后清空当前游戏
+                if (signMode === 'manual') {
+                    restartGame();
+                }
+                signMode = null;
+            }
+
+            // ===== 排行榜渲染 =====
+            function renderLeaderboard() {
+                const list = loadLeaderboard();
+                rankListEl.innerHTML = '';
+                if (list.length === 0) {
+                    rankListEl.innerHTML = '<li class="empty-rank">暂无记录，快来创造纪录吧！</li>';
+                    selectionMode = false;
+                    selectedIndices.clear();
+                    updateSelectionBar();
+                    return;
+                }
+                list.forEach((item, idx) => {
+                    const li = document.createElement('li');
+                    li.dataset.index = idx;
+                    if (selectedIndices.has(idx)) {
+                        li.classList.add('selected');
+                    }
+                    const rank = idx + 1;
+                    let rankClass = '';
+                    if (rank === 1) rankClass = 'top1';
+                    else if (rank === 2) rankClass = 'top2';
+                    else if (rank === 3) rankClass = 'top3';
+
+                    const checkboxHtml = selectionMode
+                        ? `<input type="checkbox" class="rank-checkbox" data-index="${idx}" ${selectedIndices.has(idx) ? 'checked' : ''}>`
+                        : '';
+
+                    li.innerHTML = `
+                        ${checkboxHtml}
+                        <span class="rank-num ${rankClass}">${rank}</span>
+                        <span class="rank-sign" title="${escapeHtml(item.sign)}">${escapeHtml(item.sign)}</span>
+                        <span class="rank-score">${item.score}</span>
+                        <span class="rank-date">${item.date || ''}</span>
+                    `;
+                    rankListEl.appendChild(li);
+                });
+
+                if (selectionMode) {
+                    rankListEl.querySelectorAll('.rank-checkbox').forEach(cb => {
+                        cb.addEventListener('change', handleCheckboxChange);
+                    });
+                }
+                updateSelectionBar();
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            // ===== 选择管理 =====
+            function handleCheckboxChange(e) {
+                const idx = parseInt(e.target.dataset.index, 10);
+                if (e.target.checked) {
+                    selectedIndices.add(idx);
+                } else {
+                    selectedIndices.delete(idx);
+                }
+                const li = e.target.closest('li');
+                if (li) {
+                    li.classList.toggle('selected', e.target.checked);
+                }
+                updateSelectionBar();
+            }
+
+            function updateSelectionBar() {
+                const count = selectedIndices.size;
+                selectionInfoEl.textContent = `已选择 ${count} 条记录`;
+                deleteSelectedBtn.disabled = count === 0;
+                if (count === 0) {
+                    deleteSelectedBtn.style.opacity = '0.5';
+                    deleteSelectedBtn.style.cursor = 'not-allowed';
+                } else {
+                    deleteSelectedBtn.style.opacity = '1';
+                    deleteSelectedBtn.style.cursor = 'pointer';
+                }
+            }
+
+            function enterSelectionMode() {
+                const list = loadLeaderboard();
+                if (list.length === 0) {
+                    alert('排行榜暂无记录，无需管理。');
+                    return;
+                }
+                selectionMode = true;
+                selectedIndices.clear();
+                selectionBarEl.classList.remove('hidden');
+                renderLeaderboard();
+            }
+
+            function exitSelectionMode() {
+                selectionMode = false;
+                selectedIndices.clear();
+                selectionBarEl.classList.add('hidden');
+                renderLeaderboard();
+            }
+
+            function requestDeleteSelected() {
+                if (selectedIndices.size === 0) return;
+                passwordInputEl.value = '';
+                passwordErrorEl.textContent = '';
+                passwordHintEl.textContent = `请输入密码以删除选中的 ${selectedIndices.size} 条记录`;
+                passwordModalEl.classList.remove('hidden');
+                passwordInputEl.focus();
+            }
+
+            function confirmDeleteWithPassword() {
+                const input = passwordInputEl.value;
+                if (input !== CLEAR_PASSWORD) {
+                    passwordErrorEl.textContent = '密码错误，请重试';
+                    passwordInputEl.value = '';
+                    passwordInputEl.focus();
+                    return;
+                }
+                const list = loadLeaderboard();
+                const indices = Array.from(selectedIndices).sort((a, b) => b - a);
+                indices.forEach(idx => {
+                    if (idx >= 0 && idx < list.length) {
+                        list.splice(idx, 1);
+                    }
+                });
+                saveLeaderboard(list);
+                selectedIndices.clear();
+                passwordModalEl.classList.add('hidden');
+                if (loadLeaderboard().length === 0) {
+                    exitSelectionMode();
+                } else {
+                    renderLeaderboard();
+                }
+            }
+
+            // ===== 密码弹窗 =====
+            function hidePasswordModal() {
+                passwordModalEl.classList.add('hidden');
+            }
+
+            // ===== 游戏控制 =====
+            function restartGame() {
+                initGrid();
+                overlayRestartBtn.innerHTML = '<i class="fas fa-redo"></i> 再来一局';
+                overlayRestartBtn.onclick = restartGame;
+                addRandomTile();
+                addRandomTile();
+                render();
+                updateScore();
+                won = false;
+                keepPlaying = false;
+            }
+
+            function handleMove(dir) {
+                if (gameOver) return;
+                if (won && !keepPlaying) return;
+                const result = move(dir);
+                if (!result.moved) return;
+                renderWithAnimation(result.newTiles, result.mergedTiles);
+                updateScore();
+                saveBestScore();
+                checkWin();
+                if (!won || keepPlaying) {
+                    if (checkGameOver()) return;
+                }
+            }
+
+            // ===== 键盘 =====
+            const keyMap = {
+                ArrowUp: 0,
+                ArrowRight: 1,
+                ArrowDown: 2,
+                ArrowLeft: 3,
+                w: 0, W: 0,
+                d: 1, D: 1,
+                s: 2, S: 2,
+                a: 3, A: 3
+            };
+            document.addEventListener('keydown', (e) => {
+                const dir = keyMap[e.key];
+                if (dir !== undefined) {
+                    e.preventDefault();
+                    handleMove(dir);
+                }
+            });
+
+            // ===== 触摸滑动 =====
+            let touchStartX = 0, touchStartY = 0, touchMoved = false, touchActive = false;
+            const swipeThreshold = 15;
+
+            document.addEventListener('touchstart', (e) => {
+                const target = e.target.closest('.board-wrapper');
+                if (!target) return;
+                const t = e.touches[0];
+                touchStartX = t.clientX;
+                touchStartY = t.clientY;
+                touchMoved = false;
+                touchActive = true;
+            }, { passive: true });
+
+            document.addEventListener('touchmove', (e) => {
+                if (!touchActive) return;
+                touchMoved = true;
+                if (e.cancelable) e.preventDefault();
+            }, { passive: false });
+
+            document.addEventListener('touchend', (e) => {
+                if (!touchActive) return;
+                touchActive = false;
+                if (!touchMoved) return;
+                const t = e.changedTouches[0];
+                const dx = t.clientX - touchStartX;
+                const dy = t.clientY - touchStartY;
+                const absDx = Math.abs(dx);
+                const absDy = Math.abs(dy);
+                if (Math.max(absDx, absDy) < swipeThreshold) return;
+                if (absDx > absDy) {
+                    handleMove(dx > 0 ? 1 : 3);
+                } else {
+                    handleMove(dy > 0 ? 2 : 0);
+                }
+            }, { passive: true });
+
+            // ===== 按钮事件 =====
+            newGameBtn.addEventListener('click', restartGame);
+            overlayRestartBtn.addEventListener('click', restartGame);
+
+                   // 手动存记录（同样要求最高方块 >= 512）
+            saveRecordBtn.addEventListener('click', function() {
+                if (gameOver) {
+                    alert('游戏已结束，请重新开始后再保存记录。');
+                    return;
+                }
+                if (score === 0) {
+                    alert('当前分数为 0，无需保存。');
+                    return;
+                }
+                if (maxTile < MIN_RANK_TILE) {
+                    alert(`当前最高方块为 ${maxTile}，未达到 ${MIN_RANK_TILE} 的上榜门槛，无法保存记录。`);
+                    return;
+                }
+                showSignModal('manual');
+            });
+
+            clearRankBtn.addEventListener('click', enterSelectionMode);
+            cancelSelectionBtn.addEventListener('click', exitSelectionMode);
+            deleteSelectedBtn.addEventListener('click', requestDeleteSelected);
+
+            saveSignBtn.addEventListener('click', () => {
+                const sign = signInputEl.value.trim();
+                saveRank(sign);
+            });
+            skipSignBtn.addEventListener('click', () => {
+                hideSignModal();
+                pendingRankData = null;
+                signMode = null;
+            });
+            signInputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    saveSignBtn.click();
+                }
+            });
+
+            cancelPasswordBtn.addEventListener('click', hidePasswordModal);
+            confirmPasswordBtn.addEventListener('click', confirmDeleteWithPassword);
+            passwordInputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    confirmDeleteWithPassword();
+                }
+            });
+
+            // ===== 启动 =====
+            loadBestScore();
+            bestScoreEl.textContent = bestScore;
+            renderLeaderboard();
+            restartGame();
+        })();
+    </script>
+</body>
+</html>

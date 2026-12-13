@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6班值日 · 选择星期 + 大扫除</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: #f0f4f8;
+            margin: 0;
+            padding: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 760px;
+            width: 100%;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+            padding: 28px 30px 32px;
+            position: relative;
+        }
+        h1 {
+            font-size: 1.8rem;
+            margin: 0 0 20px;
+            color: #1e3a5f;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        /* 星期选择器 */
+        .week-selector {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .week-btn {
+            background: #f1f5f9;
+            border: 2px solid transparent;
+            color: #1e293b;
+            font-weight: 600;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+        .week-btn:hover {
+            background: #e2e8f0;
+            transform: translateY(-1px);
+        }
+        .week-btn.active {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+            border-color: #1d4ed8;
+        }
+        .week-btn .today-mark {
+            font-size: 0.55rem;
+            background: #f59e0b;
+            color: white;
+            padding: 1px 6px;
+            border-radius: 20px;
+            margin-left: 4px;
+            font-weight: 500;
+        }
+
+        /* 模式切换 */
+        .mode-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+        .mode-tab {
+            background: #f1f5f9;
+            border: 2px solid transparent;
+            color: #1e293b;
+            font-weight: 600;
+            padding: 10px 28px;
+            border-radius: 40px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .mode-tab:hover {
+            background: #e2e8f0;
+        }
+        .mode-tab.active {
+            background: #0f172a;
+            color: white;
+            box-shadow: 0 4px 12px rgba(15,23,42,0.3);
+        }
+
+        .day-badge {
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #2563eb;
+            margin-bottom: 22px;
+            padding: 8px;
+            background: #eef6ff;
+            border-radius: 40px;
+            letter-spacing: 0.5px;
+        }
+
+        /* 值日任务卡片 */
+        .duty-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+        .duty-item {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 16px 12px;
+            text-align: center;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            cursor: pointer;
+            transition: 0.15s;
+            position: relative;
+        }
+        .duty-item:hover {
+            border-color: #3b82f6;
+            background: #f0f9ff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(37,99,235,0.1);
+        }
+        .duty-task {
+            font-weight: 700;
+            color: #2563eb;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .duty-seat {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .duty-seat.empty {
+            color: #94a3b8;
+            font-weight: 400;
+            font-size: 1.1rem;
+        }
+        .labor-badge {
+            display: inline-block;
+            font-size: 0.6rem;
+            background: #f59e0b;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-left: 6px;
+            font-weight: 500;
+            vertical-align: middle;
+        }
+        .task-hint {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        /* 劳动委员切换（横向排列） */
+        .labor-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 18px;
+            background: #fff9e6;
+            padding: 10px 20px;
+            border-radius: 40px;
+            border: 1px solid #fcd34d;
+            flex-wrap: wrap;
+        }
+        .labor-toggle .labor-label {
+            font-weight: 600;
+            color: #92400e;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        .labor-toggle .labor-options {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+        .labor-toggle label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 0.95rem;
+            background: white;
+            padding: 6px 18px;
+            border-radius: 30px;
+            border: 1px solid #e2e8f0;
+            transition: 0.1s;
+        }
+        .labor-toggle label:hover {
+            border-color: #f59e0b;
+            background: #fffbeb;
+        }
+        .labor-toggle input[type="radio"] {
+            accent-color: #f59e0b;
+            width: 16px;
+            height: 16px;
+            margin: 0;
+        }
+        .labor-toggle .fixed-labor {
+            font-weight: 700;
+            color: #b45309;
+            background: #fef3c7;
+            padding: 6px 18px;
+            border-radius: 30px;
+            border: 1px solid #f59e0b;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        .labor-toggle .fixed-labor .badge {
+            background: #f59e0b;
+            color: white;
+            font-size: 0.6rem;
+            padding: 1px 8px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        /* 大扫除区域 */
+        .cleanup-area {
+            display: none;
+            margin-bottom: 28px;
+        }
+        .cleanup-area.active {
+            display: block;
+        }
+        .cleanup-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .cleanup-item {
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 16px 10px;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            cursor: pointer;
+            transition: 0.15s;
+            position: relative;
+        }
+        .cleanup-item:hover {
+            border-color: #3b82f6;
+            background: #f0f9ff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(37,99,235,0.1);
+        }
+        .cleanup-item .cleanup-work {
+            font-weight: 700;
+            color: #2563eb;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+        .cleanup-item .cleanup-table {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .cleanup-item .cleanup-table.empty {
+            color: #94a3b8;
+            font-weight: 400;
+            font-size: 1.1rem;
+        }
+        .cleanup-hint {
+            font-size: 0.65rem;
+            color: #64748b;
+        }
+
+        /* 操作区域 */
+        .action-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 22px;
+        }
+        .btn {
+            background: #2563eb;
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 4px 10px rgba(37,99,235,0.25);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover {
+            background: #1d4ed8;
+            transform: scale(1.02);
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn.secondary {
+            background: #f1f5f9;
+            color: #1e293b;
+            box-shadow: none;
+            border: 1px solid #cbd5e1;
+        }
+        .btn.secondary:hover {
+            background: #e2e8f0;
+        }
+
+        /* 模态框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.2s;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal {
+            background: white;
+            border-radius: 32px;
+            padding: 24px 28px 28px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform: scale(0.95);
+            transition: 0.2s;
+        }
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+        .modal h3 {
+            margin: 0 0 8px;
+            font-size: 1.3rem;
+            color: #0b2b4b;
+            text-align: center;
+            font-weight: 600;
+        }
+        .modal-sub {
+            text-align: center;
+            color: #2563eb;
+            font-weight: 500;
+            margin-bottom: 16px;
+            font-size: 0.95rem;
+        }
+        .seat-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 6px;
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        .seat {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #eef2f6;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #1e293b;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            transition: 0.1s;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            user-select: none;
+        }
+        .seat.removed {
+            background: #e9eef3;
+            color: #94a3b8;
+            text-decoration: line-through;
+            font-weight: 400;
+            border-color: #cbd5e1;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        .seat.labor-comm {
+            background: #fef3c7;
+            border: 2px solid #f59e0b;
+            color: #92400e;
+            font-weight: 700;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        .seat.selected {
+            background: #dbeafe;
+            border: 2px solid #2563eb;
+            color: #1e3a8a;
+            font-weight: 700;
+            box-shadow: 0 0 0 2px #bfdbfe;
+        }
+        .seat:hover:not(.removed):not(.labor-comm) {
+            transform: scale(1.05);
+            border-color: #3b82f6;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+        .selected-info {
+            text-align: center;
+            margin-bottom: 14px;
+            font-size: 1rem;
+            color: #1e293b;
+            font-weight: 500;
+            min-height: 26px;
+        }
+        .selected-info span {
+            background: #eef6ff;
+            padding: 4px 14px;
+            border-radius: 30px;
+            margin: 0 4px;
+            display: inline-block;
+        }
+        .hint {
+            text-align: center;
+            font-size: 0.9rem;
+            min-height: 24px;
+            margin-top: 8px;
+            color: #dc2626;
+            font-weight: 500;
+        }
+
+        /* 大扫除工作选择列表 */
+        .cleanup-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .cleanup-option {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 14px 18px;
+            font-weight: 500;
+            color: #1e293b;
+            cursor: pointer;
+            transition: 0.1s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .cleanup-option:hover {
+            border-color: #3b82f6;
+            background: #f0f9ff;
+        }
+        .cleanup-option.selected {
+            border-color: #2563eb;
+            background: #eef6ff;
+            box-shadow: 0 0 0 3px #bfdbfe;
+        }
+        .cleanup-option .opt-check {
+            color: #2563eb;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="mainContainer">
+    <h1>🧹 6班值日</h1>
+
+    <!-- 星期选择器 -->
+    <div class="week-selector" id="weekSelector"></div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+        <button class="mode-tab active" id="dailyModeBtn">📅 日常值日</button>
+        <button class="mode-tab" id="cleanupModeBtn">🧽 大扫除</button>
+    </div>
+
+    <div class="day-badge" id="todayBadge">周一</div>
+
+    <!-- 日常值日内容 -->
+    <div id="dailyArea">
+        <div class="labor-toggle" id="laborToggle">
+            <span class="labor-label">劳动委员：</span>
+            <div class="labor-options" id="laborOptions"></div>
+        </div>
+        <div class="duty-list" id="dutyList"></div>
+        <div class="hint" id="hintMsg"></div>
+        <div class="action-bar">
+            <button class="btn secondary" id="clearDayBtn">清空今日</button>
+        </div>
+    </div>
+
+    <!-- 大扫除内容 -->
+    <div class="cleanup-area" id="cleanupArea">
+        <div class="cleanup-grid" id="cleanupGrid"></div>
+        <div class="hint" id="cleanupHintMsg" style="margin-top: 14px;"></div>
+    </div>
+</div>
+
+<!-- 座号池模态框 -->
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+        <h3>选择座号</h3>
+        <div class="modal-sub" id="modalSub"></div>
+        <div class="selected-info" id="selectedInfo">未选择</div>
+        <div class="seat-grid" id="seatGrid"></div>
+        <div class="modal-actions">
+            <button class="btn" id="confirmSeatsBtn">确认</button>
+            <button class="btn secondary" id="cancelModalBtn">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- 大扫除桌子选择模态框 -->
+<div class="modal-overlay" id="cleanupModalOverlay">
+    <div class="modal">
+        <h3>选择桌子</h3>
+        <div class="modal-sub" id="cleanupModalSub">为工作选择桌子</div>
+        <div class="cleanup-options" id="cleanupOptions"></div>
+        <div class="modal-actions">
+            <button class="btn secondary" id="cancelCleanupModalBtn">取消</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- 核心数据 ----------
+    const FIXED_LABOR = 6;
+    let optionalLabor = 28;
+
+    const WEEKDAYS = ['周一', '周二', '周三', '周四', '周五'];
+
+    // 日常值日存储
+    let dutyAssignments = {
+        0: [null, null, null, null],
+        1: [null, null, null, null],
+        2: [null, null, null, null],
+        3: [null, null, null, null],
+        4: [null, null, null, null]
+    };
+
+    const TASKS = [
+        '1-2组 扫地摆桌',
+        '3-4组 扫地摆桌',
+        '擦黑板/倒垃圾/套袋/讲台',
+        '拖地'
+    ];
+
+    // 大扫除可选工作
+    const CLEANUP_TASK_OPTIONS = [
+        '扫地1，2组',
+        '扫地3，4组',
+        '摆桌椅',
+        '拖地',
+        '擦洗黑板，屏幕',
+        '倒垃圾'
+    ];
+
+    // 大扫除每桌已分配的工作（6桌）
+    let cleanupAssignments = [null, null, null, null, null, null];
+
+    // 当前模式
+    let currentMode = 'daily';
+    let currentDayIndex = 0;
+    let todayIndex = -1;
+    let currentTaskIndex = -1;
+    let tempSelectedSeat = null;
+    // 大扫除模态框当前要分配的工作名
+    let currentCleanupTaskName = null;
+
+    // ---------- DOM ----------
+    const weekSelector = document.getElementById('weekSelector');
+    const dailyModeBtn = document.getElementById('dailyModeBtn');
+    const cleanupModeBtn = document.getElementById('cleanupModeBtn');
+    const todayBadge = document.getElementById('todayBadge');
+    const dailyArea = document.getElementById('dailyArea');
+    const cleanupArea = document.getElementById('cleanupArea');
+    const laborToggle = document.getElementById('laborToggle');
+    const laborOptions = document.getElementById('laborOptions');
+    const dutyList = document.getElementById('dutyList');
+    const hintMsg = document.getElementById('hintMsg');
+    const clearDayBtn = document.getElementById('clearDayBtn');
+    const cleanupGrid = document.getElementById('cleanupGrid');
+    const cleanupHintMsg = document.getElementById('cleanupHintMsg');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalSub = document.getElementById('modalSub');
+    const seatGrid = document.getElementById('seatGrid');
+    const selectedInfo = document.getElementById('selectedInfo');
+    const confirmSeatsBtn = document.getElementById('confirmSeatsBtn');
+    const cancelModalBtn = document.getElementById('cancelModalBtn');
+
+    const cleanupModalOverlay = document.getElementById('cleanupModalOverlay');
+    const cleanupModalSub = document.getElementById('cleanupModalSub');
+    const cleanupOptions = document.getElementById('cleanupOptions');
+    const cancelCleanupModalBtn = document.getElementById('cancelCleanupModalBtn');
+
+    // ---------- 工具函数 ----------
+    function getTodayIndex() {
+        const jsDay = new Date().getDay();
+        if (jsDay === 0 || jsDay === 6) return -1;
+        return jsDay - 1;
+    }
+
+    function isValidSeat(num) {
+        return (num >= 1 && num <= 46 && num !== 4);
+    }
+
+    function isSeatUsedByOtherTask(seatNum, excludeTaskIdx) {
+        const assignments = dutyAssignments[currentDayIndex];
+        for (let i = 0; i < 4; i++) {
+            if (i !== excludeTaskIdx && assignments[i] === seatNum) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function getLaborForDay(dayIndex) {
+        if (dayIndex === 4) return FIXED_LABOR;
+        return optionalLabor;
+    }
+
+    // ---------- 渲染星期选择器 ----------
+    function renderWeekSelector() {
+        weekSelector.innerHTML = '';
+        WEEKDAYS.forEach((name, idx) => {
+            const btn = document.createElement('button');
+            btn.classList.add('week-btn');
+            btn.textContent = name;
+            if (idx === currentDayIndex) btn.classList.add('active');
+            if (idx === todayIndex) {
+                const mark = document.createElement('span');
+                mark.classList.add('today-mark');
+                mark.textContent = '今天';
+                btn.appendChild(mark);
+            }
+            btn.addEventListener('click', () => {
+                currentDayIndex = idx;
+                renderWeekSelector();
+                renderDayBadge();
+                if (currentMode === 'daily') renderDaily();
+                else renderCleanup();
+            });
+            weekSelector.appendChild(btn);
+        });
+    }
+
+    function renderDayBadge() {
+        todayBadge.textContent = WEEKDAYS[currentDayIndex];
+    }
+
+    // ---------- 渲染劳动委员区域 ----------
+    function renderLaborDisplay() {
+        if (currentDayIndex === 4) {
+            // 周五：固定6号，显示在方框里
+            laborOptions.innerHTML = `<span class="fixed-labor">6号 <span class="badge">固定</span></span>`;
+        } else {
+            // 非周五：28/35横向排列
+            laborOptions.innerHTML = `
+                <label>
+                    <input type="radio" name="laborComm" value="28" ${optionalLabor === 28 ? 'checked' : ''}> 28号
+                </label>
+                <label>
+                    <input type="radio" name="laborComm" value="35" ${optionalLabor === 35 ? 'checked' : ''}> 35号
+                </label>
+            `;
+            // 绑定radio事件
+            laborOptions.querySelectorAll('input[name="laborComm"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    if (e.target.checked) {
+                        optionalLabor = parseInt(e.target.value, 10);
+                        for (let d = 0; d < 5; d++) {
+                            for (let t = 0; t < 4; t++) {
+                                if (dutyAssignments[d][t] === optionalLabor) {
+                                    dutyAssignments[d][t] = null;
+                                }
+                            }
+                        }
+                        if (currentMode === 'daily') renderDaily();
+                        if (modalOverlay.classList.contains('active')) renderSeatGridModal();
+                    }
+                });
+            });
+        }
+    }
+
+    // ---------- 渲染日常值日 ----------
+    function renderDaily() {
+        renderLaborDisplay();
+
+        const assignments = dutyAssignments[currentDayIndex];
+        let html = '';
+        for (let i = 0; i < 4; i++) {
+            const seatNum = assignments[i];
+            const taskName = TASKS[i];
+            let seatDisplay = '';
+            if (seatNum === null) {
+                seatDisplay = `<span class="duty-seat empty">+ 选择</span>`;
+            } else {
+                let badgeHtml = '';
+                if (seatNum === FIXED_LABOR) badgeHtml = ' <span class="labor-badge">固定</span>';
+                else if (seatNum === optionalLabor) badgeHtml = ' <span class="labor-badge">劳委</span>';
+                seatDisplay = `<span class="duty-seat">${seatNum}${badgeHtml}</span>`;
+            }
+            html += `
+                <div class="duty-item" data-task="${i}">
+                    <div class="duty-task">${taskName}</div>
+                    ${seatDisplay}
+                    <div class="task-hint">点击选择</div>
+                </div>
+            `;
+        }
+        dutyList.innerHTML = html;
+        document.querySelectorAll('.duty-item').forEach((item, idx) => {
+            item.addEventListener('click', () => openModalForTask(idx));
+        });
+        hintMsg.textContent = '';
+    }
+
+    // ---------- 渲染大扫除 ----------
+    function renderCleanup() {
+        let html = '';
+        CLEANUP_TASK_OPTIONS.forEach((taskName) => {
+            // 查找该工作分配给了哪张桌子
+            let assignedTable = null;
+            for (let t = 0; t < 6; t++) {
+                if (cleanupAssignments[t] === taskName) {
+                    assignedTable = t + 1;
+                    break;
+                }
+            }
+            const tableDisplay = assignedTable ? `${assignedTable}桌` : '点击分配';
+            const emptyClass = assignedTable ? '' : 'empty';
+            html += `
+                <div class="cleanup-item" data-taskname="${taskName}">
+                    <div class="cleanup-work">${taskName}</div>
+                    <div class="cleanup-table ${emptyClass}">${tableDisplay}</div>
+                    <div class="cleanup-hint">点击选择桌子</div>
+                </div>
+            `;
+        });
+        cleanupGrid.innerHTML = html;
+        document.querySelectorAll('.cleanup-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const taskName = item.dataset.taskname;
+                openCleanupModal(taskName);
+            });
+        });
+        cleanupHintMsg.textContent = '';
+    }
+
+    // ---------- 大扫除桌子选择模态框 ----------
+    function openCleanupModal(taskName) {
+        currentCleanupTaskName = taskName;
+        cleanupModalSub.textContent = `为「${taskName}」选择桌子`;
+        renderCleanupOptions();
+        cleanupModalOverlay.classList.add('active');
+    }
+
+    function renderCleanupOptions() {
+        let html = '';
+        for (let t = 0; t < 6; t++) {
+            const assignedWork = cleanupAssignments[t];
+            const isOccupiedByOther = (assignedWork !== null && assignedWork !== currentCleanupTaskName);
+            const isCurrent = (assignedWork === currentCleanupTaskName);
+
+            let statusText = '';
+            if (isCurrent) {
+                statusText = '✓ 已分配';
+            } else if (isOccupiedByOther) {
+                statusText = `已被「${assignedWork}」占用`;
+            } else {
+                statusText = '空闲';
+            }
+
+            const selectedClass = isCurrent ? 'selected' : '';
+            const disabledStyle = isOccupiedByOther ? 'opacity:0.5; cursor:not-allowed;' : '';
+
+            html += `
+                <div class="cleanup-option ${selectedClass}" 
+                     data-table-index="${t}"
+                     style="${disabledStyle}">
+                    <span>${t + 1}桌</span>
+                    <span style="font-size:0.8rem; color:#64748b;">${statusText}</span>
+                </div>
+            `;
+        }
+        cleanupOptions.innerHTML = html;
+
+        document.querySelectorAll('.cleanup-option').forEach(opt => {
+            opt.addEventListener('click', () => {
+                const tableIdx = parseInt(opt.dataset.tableIndex, 10);
+                const assignedWork = cleanupAssignments[tableIdx];
+
+                if (assignedWork !== null && assignedWork !== currentCleanupTaskName) {
+                    return;
+                }
+
+                if (assignedWork === currentCleanupTaskName) {
+                    cleanupAssignments[tableIdx] = null;
+                    closeCleanupModal();
+                    renderCleanup();
+                    return;
+                }
+
+                for (let t = 0; t < 6; t++) {
+                    if (cleanupAssignments[t] === currentCleanupTaskName) {
+                        cleanupAssignments[t] = null;
+                    }
+                }
+                cleanupAssignments[tableIdx] = currentCleanupTaskName;
+                closeCleanupModal();
+                renderCleanup();
+            });
+        });
+    }
+
+    function closeCleanupModal() {
+        cleanupModalOverlay.classList.remove('active');
+        currentCleanupTaskName = null;
+    }
+
+    // ---------- 模式切换 ----------
+    function switchMode(mode) {
+        currentMode = mode;
+        dailyModeBtn.classList.toggle('active', mode === 'daily');
+        cleanupModeBtn.classList.toggle('active', mode === 'cleanup');
+        dailyArea.style.display = (mode === 'daily') ? 'block' : 'none';
+        cleanupArea.style.display = (mode === 'cleanup') ? 'block' : 'none';
+        if (mode === 'daily') renderDaily();
+        else renderCleanup();
+    }
+
+    // ---------- 座号池模态框 ----------
+    function openModalForTask(taskIdx) {
+        currentTaskIndex = taskIdx;
+        modalSub.textContent = `为「${TASKS[taskIdx]}」选择座号`;
+        tempSelectedSeat = dutyAssignments[currentDayIndex][taskIdx];
+        renderSeatGridModal();
+        modalOverlay.classList.add('active');
+        hintMsg.textContent = '';
+    }
+
+    function renderSeatGridModal() {
+        seatGrid.innerHTML = '';
+        for (let num = 1; num <= 46; num++) {
+            const div = document.createElement('div');
+            div.classList.add('seat');
+            div.textContent = num;
+            if (num === 4) {
+                div.classList.add('removed');
+            } else {
+                const isLabor = (num === FIXED_LABOR) || (num === optionalLabor);
+                if (isLabor) div.classList.add('labor-comm');
+                const isUsed = isSeatUsedByOtherTask(num, currentTaskIndex);
+                if (isUsed) {
+                    div.style.opacity = '0.4';
+                    div.style.cursor = 'not-allowed';
+                    div.style.background = '#f1f5f9';
+                }
+                if (tempSelectedSeat === num) div.classList.add('selected');
+                if (!isLabor && !isUsed) {
+                    div.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        tempSelectedSeat = num;
+                        renderSeatGridModal();
+                    });
+                }
+            }
+            seatGrid.appendChild(div);
+        }
+        updateSelectedInfo();
+    }
+
+    function updateSelectedInfo() {
+        selectedInfo.textContent = tempSelectedSeat === null ? '未选择' : '';
+        if (tempSelectedSeat !== null) {
+            selectedInfo.innerHTML = `<span>${tempSelectedSeat}</span>`;
+        }
+    }
+
+    function confirmAssignment() {
+        if (tempSelectedSeat === null) {
+            hintMsg.textContent = '请选择一个座号。';
+            return;
+        }
+        if (isSeatUsedByOtherTask(tempSelectedSeat, currentTaskIndex)) {
+            hintMsg.textContent = '该座号已被其他任务占用。';
+            return;
+        }
+        if (tempSelectedSeat === FIXED_LABOR || tempSelectedSeat === optionalLabor) {
+            hintMsg.textContent = '劳动委员不可被选为值日生。';
+            return;
+        }
+        dutyAssignments[currentDayIndex][currentTaskIndex] = tempSelectedSeat;
+        renderDaily();
+        closeModal();
+        hintMsg.textContent = '已分配！';
+        setTimeout(() => { if (hintMsg.textContent === '已分配！') hintMsg.textContent = ''; }, 1500);
+    }
+
+    function closeModal() {
+        modalOverlay.classList.remove('active');
+        currentTaskIndex = -1;
+        tempSelectedSeat = null;
+    }
+
+    function clearCurrentDay() {
+        dutyAssignments[currentDayIndex] = [null, null, null, null];
+        renderDaily();
+        hintMsg.textContent = '今日值日已清空。';
+        setTimeout(() => { if (hintMsg.textContent.includes('清空')) hintMsg.textContent = ''; }, 1500);
+    }
+
+    // ---------- 初始化 ----------
+    function init() {
+        todayIndex = getTodayIndex();
+        currentDayIndex = (todayIndex === -1) ? 0 : todayIndex;
+
+        renderWeekSelector();
+        renderDayBadge();
+        renderDaily();
+
+        dailyModeBtn.addEventListener('click', () => switchMode('daily'));
+        cleanupModeBtn.addEventListener('click', () => switchMode('cleanup'));
+
+        clearDayBtn.addEventListener('click', clearCurrentDay);
+        cancelModalBtn.addEventListener('click', closeModal);
+        confirmSeatsBtn.addEventListener('click', confirmAssignment);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) closeModal();
+        });
+
+        cancelCleanupModalBtn.addEventListener('click', closeCleanupModal);
+        cleanupModalOverlay.addEventListener('click', (e) => {
+            if (e.target === cleanupModalOverlay) closeCleanupModal();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (modalOverlay.classList.contains('active')) closeModal();
+                if (cleanupModalOverlay.classList.contains('active')) closeCleanupModal();
+            }
+        });
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
